@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Domicilio - A Las Brasas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://sdk.mercadopago.com/js/v2"></script>
+    
+    <style>
+        /* --- ESTILOS VISUALES --- */
+        body { 
+            margin: 0; font-family: 'Poppins', sans-serif; 
+            background-color: #121212;
+            background-image: radial-gradient(#222 1px, transparent 1px);
+            background-size: 20px 20px; color: #fff; padding-bottom: 90px; 
+        }
+        
+        header {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), #121212), 
+                        url('https://images.unsplash.com/photo-1594046243098-0fceea9d451e?q=80&w=1000&auto=format&fit=crop');
+            background-size: cover; background-position: center;
+            padding: 40px 20px 30px 20px; border-radius: 0 0 30px 30px;
+            position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .btn-regresar {
+            position: absolute; top: 20px; left: 20px;
+            color: white; text-decoration: none;
+            background: rgba(0, 0, 0, 0.6); padding: 8px 15px; border-radius: 20px;
+            font-size: 0.9rem; font-weight: 600; display: flex; align-items: center; gap: 5px;
+            backdrop-filter: blur(5px); border: 1px solid rgba(255, 255, 255, 0.2); z-index: 10;
+        }
+
+        .header-top { text-align: center; margin-bottom: 20px; }
+        .logo-titulo h1 { margin: 0; font-family: 'Oswald', sans-serif; font-size: 2.5rem; color: #fff; text-shadow: 0 0 15px #ff5722; text-transform: uppercase; }
+        .logo-titulo p { color: #ddd; font-size: 1rem; margin-top: 5px; background: rgba(0,0,0,0.5); display: inline-block; padding: 2px 10px; border-radius: 10px; }
+
+        .buscador-container input {
+            width: 100%; padding: 15px 20px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(30, 30, 30, 0.9); color: white; box-sizing: border-box; font-size: 1rem;
+        }
+
+        .categorias-container { display: flex; gap: 10px; overflow-x: auto; margin-top: 25px; padding-bottom: 10px; scrollbar-width: none; }
+        .categorias-container::-webkit-scrollbar { display: none; }
+
+        .btn-cat {
+            background: #1e1e1e; color: #aaa; border: 1px solid #333; padding: 10px 20px;
+            border-radius: 25px; white-space: nowrap; cursor: pointer; font-family: 'Oswald', sans-serif; transition: 0.3s;
+        }
+        .btn-cat.activo { background: #ff5722; color: #fff; border-color: #ff5722; transform: scale(1.05); }
+
+        .grid-menu { padding: 20px; max-width: 600px; margin: 0 auto; }
+        
+        .producto-card {
+            background: #1e1e1e; padding: 20px; border-radius: 20px; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3); border: 1px solid #2a2a2a;
+            position: relative; overflow: hidden;
+        }
+        .producto-card:active { transform: scale(0.98); border-color: #ff5722; }
+        .producto-card::before { content: '🔥'; font-size: 4rem; position: absolute; right: -10px; bottom: -10px; opacity: 0.05; pointer-events: none; }
+        
+        .info-prod strong { display: block; font-size: 1.1rem; color: #fff; font-family: 'Oswald', sans-serif; }
+        .info-prod small { display: none; } /* Descripción oculta en menú */
+        .precio { color: #ff9100; font-weight: 700; display: block; margin-top: 5px; font-size: 1.2rem; }
+        
+        .btn-ver { background: linear-gradient(135deg, #ff5722, #d84315); color: white; border: none; padding: 8px 15px; border-radius: 10px; font-weight: bold; z-index: 2; }
+
+        /* MODALES */
+        dialog { background: #252525; color: white; border: 1px solid #333; border-radius: 20px; width: 95%; max-width: 450px; padding: 0; margin: auto; }
+        dialog::backdrop { background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); }
+        .modal-header { background: #1e1e1e; padding: 15px 20px; display: flex; justify-content: space-between; border-bottom: 1px solid #333; }
+        .modal-body { padding: 20px; max-height: 60vh; overflow-y: auto; }
+        .modal-footer { padding: 20px; background: #1e1e1e; border-top: 1px solid #333; }
+
+        .btn-confirmar { width: 100%; padding: 15px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; color: white; background: linear-gradient(to right, #ff512f, #dd2476); }
+        .btn-agregar { width: 100%; padding: 15px; border-radius: 12px; font-weight: bold; border: none; cursor: pointer; color: white; background: #333; border: 1px solid #555; }
+        .btn-gps { background: transparent; border: 1px dashed #ff5722; color: #ff5722; padding: 10px; width: 100%; border-radius: 10px; cursor: pointer; margin-bottom: 10px; }
+
+        input, select, textarea { width: 100%; padding: 12px; background: #121212; border: 1px solid #444; color: white; border-radius: 10px; box-sizing: border-box; margin-bottom: 10px; }
+        
+        .carrito-flotante {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #fff; color: #000; padding: 12px 35px; border-radius: 50px;
+            box-shadow: 0 0 25px rgba(255, 87, 34, 0.4); cursor: pointer; z-index: 100;
+            display: flex; align-items: center; gap: 10px; font-weight: 900;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.7); } 70% { box-shadow: 0 0 0 15px rgba(255, 87, 34, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0); } }
+        #badge-carrito { background: #ff5722; color: white; padding: 2px 8px; border-radius: 10px; }
+        
+        /* Combo y checkboxes */
+        .checkbox-item { display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; gap: 10px; padding: 8px; background: #121212; border-radius: 8px; margin-bottom: 5px; border: 1px solid #333; }
+        .checkbox-item input { width: 20px; height: 20px; accent-color: #ff5722; }
+        .combo-box { background: #2c1e1e; padding: 15px; border-radius: 15px; margin-top: 15px; border: 1px solid #5a2a2a; }
+        .combo-opciones { display: none; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="btn-regresar">⬅ Inicio</a>
+        <div class="header-top">
+            <div class="logo-titulo">
+                <h1>A LAS BRASAS</h1>
+                <p>🔥 AL CARBÓN SABE MEJOR</p>
+            </div>
+        </div>
+        <div class="buscador-container">
+            <input type="text" id="input-buscador" placeholder="🔍 ¿Qué se te antoja hoy?" oninput="filtrarPorBusqueda()">
+        </div>
+        <div class="categorias-container">
+            <button class="btn-cat activo" onclick="filtrarCategoria('todos', this)">Todo</button>
+            <button class="btn-cat" onclick="filtrarCategoria('hamburguesas', this)">Burgers</button>
+            <button class="btn-cat" onclick="filtrarCategoria('hotdogs', this)">Hot Dogs</button>
+            <button class="btn-cat" onclick="filtrarCategoria('alitas', this)">Alitas</button>
+            <button class="btn-cat" onclick="filtrarCategoria('snacks', this)">Snacks</button>
+            <button class="btn-cat" onclick="filtrarCategoria('bebidas', this)">Bebidas</button>
+        </div>
+    </header>
+
+    <main id="contenedor-menu" class="grid-menu">
+        <p style="text-align:center; color:#888; margin-top: 50px;">🔄 Cargando menú...</p>
+    </main>
+
+    <div class="carrito-flotante" onclick="abrirCarrito()">
+        🛒 MI PEDIDO <span id="badge-carrito">0</span>
+    </div>
+
+    <dialog id="modal-detalle">
+        <div class="modal-header">
+            <h2 id="modal-titulo">Producto</h2>
+            <button class="btn-cerrar" onclick="cerrarDetalle()">✕</button>
+        </div>
+        <div class="modal-body">
+            <p id="modal-desc" style="color:#aaa; font-style:italic; margin-bottom:20px;"></p>
+            <h4 style="color:#ff5722; margin:15px 0 10px;">🥕 ¿Quitar ingrediente?</h4>
+            <div id="lista-ingredientes"></div>
+            <div id="contenedor-combo" class="combo-box">
+                <div style="display:flex; justify-content:space-between;">
+                    <label style="color:#ff5722; font-weight:bold;">🍟🥤 ¿Combo? (+$45)</label>
+                    <input type="checkbox" id="check-combo" onchange="toggleCombo()" style="width:20px; height:20px;">
+                </div>
+                <div id="opciones-combo" class="combo-opciones">
+                    <select id="select-refresco">
+                        <option>Coca-Cola</option><option>Sprite</option><option>Fanta</option><option>Manzana</option>
+                    </select>
+                    <div style="font-size:0.9rem; color:#ccc; margin-bottom:5px;">Papas con:</div>
+                    <label class="checkbox-item"><input type="checkbox" class="topping-papa" value="Queso"> 🧀 Queso</label>
+                    <label class="checkbox-item"><input type="checkbox" class="topping-papa" value="Catsup"> 🍅 Catsup</label>
+                    <label class="checkbox-item"><input type="checkbox" class="topping-papa" value="Valentina"> 🔥 Salsa</label>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-agregar" onclick="agregarAlCarrito()">AGREGAR - $<span id="precio-btn">0</span></button>
+        </div>
+    </dialog>
+
+    <dialog id="modal-carrito">
+        <div class="modal-header">
+            <h2>🚚 Datos de Entrega</h2>
+            <button class="btn-cerrar" onclick="cerrarCarrito()">✕</button>
+        </div>
+        <div class="modal-body">
+            <ul id="lista-carrito" style="list-style:none; padding:0; border-bottom:1px dashed #444; padding-bottom:10px;"></ul>
+            <label>👤 Nombre:</label>
+            <input type="text" id="input-nombre" placeholder="Tu nombre..." oninput="validar()">
+            <label>📍 Dirección:</label>
+            <button class="btn-gps" onclick="obtenerUbicacion()">📍 Usar mi ubicación actual</button>
+            <textarea id="input-direccion" rows="2" placeholder="Calle y número..." oninput="validar()"></textarea>
+            <label>💳 Pago:</label>
+            <select id="select-pago" onchange="verificarPago()">
+                <option value="" disabled selected>-- Selecciona --</option>
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="Tarjeta">💳 Tarjeta / Transferencia</option>
+                <option value="MercadoPago">⚡ Pagar Online (Tarjeta/QR)</option>
+            </select>
+            <div id="wallet_container" style="min-height: 50px;"></div>
+            <div id="div-cambio" style="display:none;">
+                <input type="number" id="input-billete" placeholder="¿Con cuánto pagas?" oninput="validar()">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <div style="display:flex; justify-content:space-between; font-size:1.2rem; font-weight:bold; margin-bottom:10px;">
+                <span>Total:</span> <span id="total-carrito" style="color:#ff9100;">$0</span>
+            </div>
+            <button class="btn-confirmar" id="btn-finalizar" onclick="enviarWhatsapp()" disabled>📲 PEDIR POR WHATSAPP</button>
+        </div>
+    </dialog>
+
+    <script>
+        // CONFIGURACIÓN
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY-Hcv4LFQFcS0wVay2skfafx8gjrhcfWCIlmqG9zAxwJdS3a0_aUcd55LmDrBpKjwWxjWEujYRB0l/pub?output=csv";
+        const WHATSAPP = "5655899898"; 
+        const PRECIO_COMBO = 45;
+        
+        // MERCADO PAGO (TU PUBLIC KEY)
+        const MP_PUBLIC_KEY = "TEST-fed29402-92d2-4a39-99ff-89c925b18d3c";
+        const mp = new MercadoPago(MP_PUBLIC_KEY, { locale: 'es-MX' });
+
+        let menuData = [], carrito = [], productoActual = null, filtro = 'todos';
+
+        // CARGA DE DATOS
+        document.addEventListener('DOMContentLoaded', () => {
+            Papa.parse(SHEET_URL, {
+                download: true, header: true, skipEmptyLines: true,
+                transformHeader: h => h.toLowerCase().trim(),
+                complete: (results) => {
+                    menuData = results.data.map(item => ({
+                        id: Math.random(),
+                        nombre: item.nombre || item.producto || "Sin Nombre",
+                        precio: parseInt(item.precio) || 0,
+                        cat: (item.categoria || "otros").toLowerCase().replace(/\s+/g, ''),
+                        desc: item.descripcion || item.ingredientes || "",
+                        ings: (item.descripcion || "").split(',').map(i => i.trim()).filter(i => i.length > 0)
+                    }));
+                    renderizar();
+                },
+                error: (err) => alert("Error cargando menú: " + err)
+            });
+        });
+
+        // RENDERIZADO
+        function renderizar(busqueda = '') {
+            const cont = document.getElementById('contenedor-menu');
+            cont.innerHTML = '';
+            const filtrados = menuData.filter(p => {
+                return (filtro === 'todos' || p.cat.includes(filtro)) && 
+                       p.nombre.toLowerCase().includes(busqueda.toLowerCase());
+            });
+            if(filtrados.length === 0) { cont.innerHTML = '<p style="text-align:center; color:#666;">Sin resultados.</p>'; return; }
+            filtrados.forEach(p => {
+                const pString = JSON.stringify(p).replace(/"/g, '"');
+                cont.innerHTML += `
+                    <div class="producto-card" onclick='abrirDetalle(${pString})'>
+                        <div class="info-prod">
+                            <strong>${p.nombre}</strong>
+                            <small>${p.desc}</small>
+                            <span class="precio">$${p.precio}</span>
+                        </div>
+                        <button class="btn-ver">+</button>
+                    </div>`;
+            });
+        }
+
+        // FUNCIONES VARIAS
+        function filtrarCategoria(cat, btn) {
+            document.querySelectorAll('.btn-cat').forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo'); filtro = cat;
+            renderizar(document.getElementById('input-buscador').value);
+        }
+        function filtrarPorBusqueda() { renderizar(document.getElementById('input-buscador').value); }
+
+        const modalDetalle = document.getElementById('modal-detalle');
+        function abrirDetalle(obj) {
+            productoActual = obj;
+            document.getElementById('modal-titulo').innerText = obj.nombre;
+            document.getElementById('modal-desc').innerText = "Incluye: " + obj.desc;
+            const div = document.getElementById('lista-ingredientes'); div.innerHTML = '';
+            if(obj.ings.length > 0) obj.ings.forEach(i => div.innerHTML += `<label class="checkbox-item"><input type="checkbox" class="check-ing" value="${i}" checked> ${i}</label>`);
+            else div.innerHTML = '<small style="color:#666">No hay ingredientes editables.</small>';
+            document.getElementById('check-combo').checked = false;
+            document.getElementById('contenedor-combo').style.display = (obj.cat.includes('bebida') || obj.cat.includes('snack')) ? 'none' : 'block';
+            toggleCombo(); actualizarPrecio(); modalDetalle.showModal();
+        }
+        function cerrarDetalle() { modalDetalle.close(); }
+        function toggleCombo() {
+            document.getElementById('opciones-combo').style.display = document.getElementById('check-combo').checked ? 'block' : 'none';
+            actualizarPrecio();
+        }
+        function actualizarPrecio() {
+            let total = productoActual.precio;
+            if(document.getElementById('check-combo').checked) total += PRECIO_COMBO;
+            document.getElementById('precio-btn').innerText = total;
+        }
+        function agregarAlCarrito() {
+            const quitados = []; document.querySelectorAll('.check-ing:not(:checked)').forEach(c => quitados.push(c.value));
+            let comboInfo = ""; let precioFinal = productoActual.precio;
+            if(document.getElementById('check-combo').checked) {
+                precioFinal += PRECIO_COMBO;
+                const ref = document.getElementById('select-refresco').value;
+                const toppings = []; document.querySelectorAll('.topping-papa:checked').forEach(t => toppings.push(t.value));
+                comboInfo = `Combo: ${ref} + Papas` + (toppings.length ? ` (${toppings.join(',')})` : '');
+            }
+            carrito.push({ nombre: productoActual.nombre, precio: precioFinal, sin: quitados, combo: comboInfo });
+            document.getElementById('badge-carrito').innerText = carrito.length; cerrarDetalle();
+        }
+
+        const modalCarrito = document.getElementById('modal-carrito');
+        function abrirCarrito() {
+            const ul = document.getElementById('lista-carrito'); ul.innerHTML = carrito.length ? '' : '<li style="text-align:center; color:#888;">Vacío</li>';
+            let total = 0;
+            carrito.forEach((item, i) => {
+                total += item.precio;
+                let extra = "";
+                if(item.sin.length) extra += `<div style="color:#ff5722; font-size:0.8rem;">🚫 Sin: ${item.sin.join(', ')}</div>`;
+                if(item.combo) extra += `<div style="color:#4caf50; font-size:0.8rem;">✨ ${item.combo}</div>`;
+                ul.innerHTML += `<li style="border-bottom:1px solid #333; padding:10px 0; display:flex; justify-content:space-between;"><div><strong>${item.nombre}</strong><br>${extra}</div><div style="text-align:right;">$${item.precio}<br><button onclick="borrar(${i})" style="color:#888; background:none; border:none; cursor:pointer;">🗑️</button></div></li>`;
+            });
+            document.getElementById('total-carrito').innerText = "$" + total; validar(); modalCarrito.showModal();
+        }
+        function borrar(i) { carrito.splice(i,1); document.getElementById('badge-carrito').innerText = carrito.length; abrirCarrito(); }
+        function cerrarCarrito() { modalCarrito.close(); }
+
+        // --- PAGO MEJORADO ---
+        async function verificarPago() {
+            const pago = document.getElementById('select-pago').value;
+            const walletContainer = document.getElementById('wallet_container');
+            const btnWhatsapp = document.getElementById('btn-finalizar');
+            const divCambio = document.getElementById('div-cambio');
+
+            walletContainer.innerHTML = ''; 
+            divCambio.style.display = (pago === 'Efectivo') ? 'block' : 'none';
+
+            if(pago === 'MercadoPago') {
+                btnWhatsapp.style.display = 'none';
+                walletContainer.innerHTML = '<p style="text-align:center; margin-top:10px; color:#aaa;">Cargando pago... ⏳</p>';
+                try {
+                    // SI USAS VERCEL CAMBIA ESTA RUTA A: /api/crear_preferencia
+                    const response = await fetch('/.netlify/functions/crear_preferencia', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ carrito: carrito })
+                    });
+
+                    if(!response.ok) throw new Error("Error en servidor: " + response.status);
+                    
+                    // Verificar que sea JSON antes de parsear
+                    const contentType = response.headers.get("content-type");
+                    if (!contentType || !contentType.includes("application/json")) {
+                       throw new Error("Respuesta inválida del servidor (Probablemente 404 HTML)."); 
+                    }
+
+                    const data = await response.json();
+                    if(data.id) {
+                        walletContainer.innerHTML = '';
+                        mp.bricks().create("wallet", "wallet_container", {
+                            initialization: { preferenceId: data.id },
+                            customization: { texts: { action: 'pay' } }
+                        });
+                    } else { throw new Error("No se recibió ID de pago"); }
+
+                } catch(e) {
+                    console.error(e);
+                    // MENSAJE DE ERROR AMIGABLE EN PANTALLA
+                    walletContainer.innerHTML = '<div style="background:#330000; color:#ffaaaa; padding:10px; border-radius:5px; margin-top:10px; font-size:0.8rem; text-align:center;">⚠️ <b>No se pudo conectar.</b><br>Si estás en tu PC local, el pago no funcionará.<br>Debes subirlo a Netlify/Vercel.</div>';
+                    btnWhatsapp.style.display = 'block';
+                }
+            } else {
+                btnWhatsapp.style.display = 'block';
+            }
+            validar();
+        }
+
+        function validar() {
+            const nombre = document.getElementById('input-nombre').value.trim();
+            const dir = document.getElementById('input-direccion').value.trim();
+            const pago = document.getElementById('select-pago').value;
+            if(pago === 'MercadoPago') return; 
+            let valido = carrito.length > 0 && nombre && dir && pago;
+            if(pago === 'Efectivo' && !document.getElementById('input-billete').value) valido = false;
+            document.getElementById('btn-finalizar').disabled = !valido;
+        }
+
+        function obtenerUbicacion() {
+            if(!navigator.geolocation) return alert("GPS no disponible");
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById('input-direccion').value = `📍 https://maps.google.com/?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                validar();
+            });
+        }
+
+        function enviarWhatsapp() {
+            const n = document.getElementById('input-nombre').value;
+            const d = document.getElementById('input-direccion').value;
+            const p = document.getElementById('select-pago').value;
+            let total = carrito.reduce((s, i) => s + i.precio, 0);
+            let txt = `*NUEVO PEDIDO A DOMICILIO* 🛵\n👤 *Cliente:* ${n}\n📍 *Dirección:* ${d}\n💳 *Pago:* ${p}`;
+            if(p === 'Efectivo') txt += ` (Con: $${document.getElementById('input-billete').value})`;
+            txt += `\n\n*PEDIDO:*`;
+            carrito.forEach(i => {
+                txt += `\n▪️ ${i.nombre} ($${i.precio})`;
+                if(i.sin.length) txt += ` (🚫 Sin: ${i.sin.join(', ')})`;
+                if(i.combo) txt += ` (✨ ${i.combo})`;
+            });
+            txt += `\n\n💰 *TOTAL: $${total}*`;
+            window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`, '_blank');
+            carrito = [];
+            document.getElementById('badge-carrito').innerText = "0";
+            cerrarCarrito();
+        }
+    </script>
+</body>
+</html>

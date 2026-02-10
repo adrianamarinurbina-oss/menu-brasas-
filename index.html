@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bienvenido - Pedidos</title>
+<style>
+  body {
+    margin: 0;
+    font-family: 'Arial', sans-serif;
+    background-color: #1a1a1a; /* Fondo oscuro */
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-landing { 
+    color: #fff; 
+    margin-bottom: 30px; 
+    text-transform: uppercase; 
+  }
+
+  /* Hacemos que la tarjeta sea un enlace (<a>) para navegar */
+  .option-card {
+    background: #fff;
+    border-radius: 15px;
+    padding: 20px;
+    width: 280px;
+    margin-bottom: 20px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    text-decoration: none; /* Quitar subrayado de enlace */
+    color: #000; /* Texto negro */
+    transition: transform 0.2s;
+  }
+
+  .option-card:active { transform: scale(0.98); }
+  
+  .delivery-btn { border-left: 6px solid #ff5722; }
+  .dine-in-btn { border-left: 6px solid #4caf50; }
+
+  h3 { margin: 0 0 5px 0; font-size: 1.1rem; }
+  small { color: #666; font-size: 0.9rem; }
+
+</style>
+</head>
+<body>
+
+  <h2 class="title-landing">¿Cómo ordenas hoy?</h2>
+
+  <a href="A Domicilio.html" class="option-card delivery-btn">
+    <div>
+      <h3>A Domicilio</h3>
+      <small>Entrega en tu casa</small>
+    </div>
+    <div style="font-size: 24px;">🛵</div>
+  </a>
+
+  <a href="comer aqui.html" class="option-card dine-in-btn">
+    <div>
+      <h3>Comer Aquí</h3>
+      <small>Servicio a la mesa</small>
+    </div>
+    <div style="font-size: 24px;">🍽️</div>
+  </a>
+
+</body>
+</html>

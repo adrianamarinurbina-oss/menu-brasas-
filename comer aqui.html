@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comer Aquí - A Las Brasas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    
+    <style>
+        /* BOTÓN REGRESAR */
+        .btn-regresar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            text-decoration: none;
+            background: rgba(0,0,0,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            backdrop-filter: blur(5px);
+            transition: transform 0.2s;
+            z-index: 10;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .btn-regresar:active { transform: scale(0.95); }
+
+        /* --- MEJORA 1: FONDO CON TEXTURA DE CARBON --- */
+        body { 
+            margin: 0; 
+            font-family: 'Poppins', sans-serif; 
+            background-color: #121212;
+            background-image: radial-gradient(#222 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #fff; 
+            padding-bottom: 90px; 
+        }
+        
+        /* --- MEJORA 2: HEADER CON BANNER DE FUEGO --- */
+        header {
+            background: linear-gradient(to bottom, rgba(0,0,0,0.3), #121212), 
+                        url('https://images.unsplash.com/photo-1594046243098-0fceea9d451e?q=80&w=1000&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            padding: 40px 20px 30px 20px;
+            border-radius: 0 0 30px 30px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+        
+        .header-top { text-align: center; margin-bottom: 20px; }
+        
+        .logo-titulo h1 { 
+            margin: 0; font-family: 'Oswald', sans-serif; font-size: 2.5rem; 
+            letter-spacing: 2px; text-transform: uppercase;
+            color: #fff; text-shadow: 0 0 15px #ff5722;
+        }
+        .logo-titulo p { 
+            color: #ddd; font-size: 1rem; margin-top: 5px; font-weight: 600; 
+            background: rgba(0,0,0,0.5); display: inline-block; padding: 2px 10px; border-radius: 10px;
+        }
+
+        /* BUSCADOR */
+        .buscador-container input {
+            width: 100%; padding: 15px 20px; border-radius: 30px; 
+            border: 1px solid rgba(255,255,255,0.2); outline: none;
+            background: rgba(30, 30, 30, 0.9); color: white;
+            backdrop-filter: blur(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            box-sizing: border-box; font-size: 1rem;
+        }
+        .buscador-container input::placeholder { color: #aaa; }
+
+        /* CATEGORÍAS */
+        .categorias-container {
+            display: flex; gap: 10px; overflow-x: auto; margin-top: 25px; 
+            padding-bottom: 10px; scrollbar-width: none;
+        }
+        .categorias-container::-webkit-scrollbar { display: none; }
+
+        .btn-cat {
+            background: #1e1e1e; color: #aaa; border: 1px solid #333;
+            padding: 10px 20px; border-radius: 25px; white-space: nowrap; cursor: pointer; 
+            font-size: 0.9rem; transition: all 0.3s; font-family: 'Oswald', sans-serif; letter-spacing: 0.5px;
+        }
+        .btn-cat.activo { 
+            background: #ff5722; color: #fff; border-color: #ff5722; 
+            box-shadow: 0 0 15px rgba(255, 87, 34, 0.4); transform: scale(1.05);
+        }
+
+        /* TARJETAS DE PRODUCTO */
+        .grid-menu { padding: 20px; max-width: 600px; margin: 0 auto; }
+        
+        .producto-card {
+            background: #1e1e1e; padding: 20px; border-radius: 20px; margin-bottom: 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3); border: 1px solid #2a2a2a;
+            transition: transform 0.2s; cursor: pointer; position: relative; overflow: hidden;
+        }
+        .producto-card:active { transform: scale(0.97); border-color: #ff5722; }
+        
+        .producto-card::before {
+            content: '🔥'; font-size: 4rem; position: absolute; right: -10px; bottom: -10px;
+            opacity: 0.05; pointer-events: none;
+        }
+
+        .info-prod strong { 
+            display: block; font-size: 1.15rem; color: #fff; margin-bottom: 0; 
+            font-family: 'Oswald', sans-serif; letter-spacing: 0.5px;
+        }
+        .precio { 
+            color: #ff9100; font-weight: 700; display: block; 
+            margin-top: 5px; font-size: 1.2rem; text-shadow: 0 0 10px rgba(255, 145, 0, 0.2);
+        }
+        
+        .btn-ver { 
+            background: linear-gradient(135deg, #ff5722, #d84315); 
+            color: white; border: none; padding: 10px 20px; 
+            border-radius: 12px; font-size: 0.85rem; font-weight: bold; 
+            box-shadow: 0 4px 10px rgba(217, 67, 21, 0.3); z-index: 2;
+        }
+
+        /* MODALES */
+        dialog {
+            background: #252525; color: white;
+            border: 1px solid #333; border-radius: 20px; width: 95%; max-width: 450px; padding: 0;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.9); margin: auto;
+        }
+        dialog::backdrop { background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); }
+
+        .modal-header {
+            background: #1e1e1e; padding: 20px; display: flex; 
+            justify-content: space-between; align-items: center; border-bottom: 1px solid #333;
+        }
+        .modal-header h2 { margin: 0; font-size: 1.4rem; color: #fff; font-family: 'Oswald', sans-serif; }
+        .btn-cerrar { background: none; border: none; font-size: 1.8rem; cursor: pointer; color: #888; }
+        
+        .modal-body { padding: 20px; max-height: 65vh; overflow-y: auto; }
+        
+        #modal-desc-box {
+            background: #333; padding: 15px; border-radius: 12px; border-left: 4px solid #ff5722;
+            margin-bottom: 20px; color: #ccc; font-size: 0.9rem; line-height: 1.5;
+        }
+        
+        .seccion-titulo { font-weight: bold; color: #ff9100; margin: 15px 0 10px 0; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
+        .ingredientes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        .checkbox-item {
+            background: #121212; border: 1px solid #333; padding: 10px; border-radius: 10px;
+            display: flex; align-items: center; gap: 10px; font-size: 0.85rem; cursor: pointer; color: #ddd;
+        }
+        .checkbox-item input { width: 18px; height: 18px; accent-color: #ff5722; }
+
+        /* Combo Box */
+        .combo-box { 
+            background: linear-gradient(135deg, #2c1e1e, #1e1e1e); 
+            border: 1px solid #5a2a2a; 
+            padding: 15px; border-radius: 15px; margin-top: 20px; 
+        }
+        .combo-header label { color: #ff5722; font-weight: bold; }
+        .combo-toggle { width: 20px; height: 20px; accent-color: #ff5722; }
+        .combo-opciones { display: none; margin-top: 15px; padding-top: 10px; border-top: 1px solid #444; }
+        .combo-opciones.activo { display: block; }
+
+        /* Inputs y Botones */
+        .modal-footer { padding: 20px; background: #1e1e1e; border-top: 1px solid #333; }
+        
+        .btn-agregar, .btn-confirmar {
+            width: 100%; padding: 15px; border-radius: 12px; font-weight: 700; 
+            font-size: 1rem; border: none; cursor: pointer; color: white; text-transform: uppercase;
+        }
+        .btn-agregar { background: #333; border: 1px solid #555; }
+        .btn-confirmar { background: linear-gradient(to right, #ff512f, #dd2476); margin-top: 10px; box-shadow: 0 5px 20px rgba(255, 87, 34, 0.4); }
+        .btn-confirmar:disabled { background: #444; color: #888; cursor: not-allowed; box-shadow: none; }
+
+        input[type="text"], input[type="number"], textarea, select { 
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #444; 
+            background: #121212; color: white; box-sizing: border-box; margin-bottom: 15px; 
+            font-family: 'Poppins', sans-serif;
+        }
+        input:focus, textarea:focus, select:focus { border-color: #ff5722; outline: none; }
+
+        /* CARRITO FLOTANTE */
+        .carrito-flotante {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: #fff; color: #000; padding: 12px 35px; border-radius: 50px;
+            box-shadow: 0 0 25px rgba(255, 87, 34, 0.4); cursor: pointer; z-index: 100;
+            display: flex; align-items: center; gap: 10px; font-weight: 900;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 87, 34, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 87, 34, 0); }
+        }
+        
+        #badge-carrito { background: #ff5722; color: white; padding: 3px 8px; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <a href="index.html" class="btn-regresar">⬅ Inicio</a>
+        <div class="header-top">
+            <div class="logo-titulo">
+                <h1>🍽️ COMER AQUÍ</h1>
+                <p>A Las Brasas - Ordena a tu mesa</p>
+            </div>
+        </div>
+
+        <div class="buscador-container">
+            <input type="text" id="input-buscador" placeholder="🔍 ¿Qué se te antoja?" oninput="filtrarPorBusqueda()">
+        </div>
+
+        <div class="categorias-container">
+            <button class="btn-cat activo" onclick="filtrarCategoria('todos', this)">🏠 Todo</button>
+            <button class="btn-cat" onclick="filtrarCategoria('hamburguesas', this)">🍔 Burgers</button>
+            <button class="btn-cat" onclick="filtrarCategoria('hotdogs', this)">🌭 Hot Dogs</button>
+            <button class="btn-cat" onclick="filtrarCategoria('alitas', this)">🍗 Alitas</button>
+            <button class="btn-cat" onclick="filtrarCategoria('snacks', this)">🍟 Snacks</button>
+            <button class="btn-cat" onclick="filtrarCategoria('bebidas', this)">🥤 Bebidas</button>
+        </div>
+    </header>
+
+    <main id="contenedor-menu" class="grid-menu">
+        <p style="text-align:center; color:#666; margin-top: 50px;">🔄 Cargando menú...</p>
+    </main>
+
+    <div class="carrito-flotante" onclick="abrirCarrito()">
+        🛒 Ver Pedido <span id="badge-carrito" style="background:#ef233c; padding:2px 8px; border-radius:10px; font-size:0.85rem; margin-left:5px;">0</span>
+    </div>
+
+    <dialog id="modal-detalle">
+        <div class="modal-header">
+            <h2 id="modal-titulo">Producto</h2>
+            <button class="btn-cerrar" onclick="cerrarDetalle()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div id="modal-desc-box"></div>
+
+            <div id="contenedor-ingredientes">
+                <div class="seccion-titulo">🥕 ¿Quitar ingrediente?</div>
+                <div class="ingredientes-grid" id="lista-ingredientes"></div>
+            </div>
+
+            <div id="contenedor-combo" class="combo-box">
+                <div class="combo-header">
+                    <label style="font-weight:bold; color:#d90429;">🍟🥤 ¿Hacerlo Combo? (+$45)</label>
+                    <input type="checkbox" id="check-combo" class="combo-toggle" onchange="toggleCombo()">
+                </div>
+                <small style="color:#666; display:block;">Incluye Papas y Refresco</small>
+
+                <div class="combo-opciones" id="opciones-combo">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">🥤 Refresco:</label>
+                    <select id="select-refresco-combo">
+                        <option value="Coca-Cola">Coca-Cola</option>
+                        <option value="Coca-Cola Light">Coca-Cola Light</option>
+                        <option value="Sprite">Sprite</option>
+                        <option value="Fanta">Fanta</option>
+                        <option value="Manzana">Manzana</option>
+                        <option value="Agua">Agua Natural</option>
+                    </select>
+
+                    <label style="font-weight:bold; display:block; margin:15px 0 5px;">🍟 Papas con:</label>
+                    <div class="ingredientes-grid">
+                        <label class="checkbox-item"><input type="checkbox" value="Queso Amarillo" class="topping-papa"> 🧀 Queso</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Catsup" class="topping-papa"> 🍅 Catsup</label>
+                        <label class="checkbox-item"><input type="checkbox" value="Salsa Valentina" class="topping-papa"> 🔥 Salsa</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-agregar" onclick="agregarAlCarrito()">
+                AGREGAR AL PEDIDO - $<span id="precio-total-btn">0</span>
+            </button>
+        </div>
+    </dialog>
+
+    <dialog id="modal-carrito">
+        <div class="modal-header">
+            <h2>📝 Confirmar</h2>
+            <button class="btn-cerrar" onclick="cerrarCarrito()">✕</button>
+        </div>
+        <div class="modal-body">
+            <ul id="lista-carrito" style="list-style:none; padding:0; margin-bottom:20px;"></ul>
+            
+            <label style="font-weight:bold;">👤 Tu Nombre (Obligatorio):</label>
+            <input type="text" id="input-nombre" placeholder="Ej. Carlos..." oninput="validar()">
+
+            <label style="font-weight:bold;">💳 Forma de Pago:</label>
+            <select id="select-pago" onchange="validar()">
+                <option value="" disabled selected>-- Selecciona --</option>
+                <option value="Efectivo">💵 Efectivo</option>
+                <option value="Tarjeta">💳 Tarjeta</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-weight:bold; font-size:1.2rem;">
+                <span>Total:</span> <span id="total-carrito-text">$0</span>
+            </div>
+            <button class="btn-confirmar" id="btn-finalizar" onclick="enviarWhatsapp()" disabled>🚀 ENVIAR PEDIDO</button>
+        </div>
+    </dialog>
+
+    <script>
+        // --- 1. CONFIGURACIÓN (CONEXIÓN A GOOGLE SHEETS) ---
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSY-Hcv4LFQFcS0wVay2skfafx8gjrhcfWCIlmqG9zAxwJdS3a0_aUcd55LmDrBpKjwWxjWEujYRB0l/pub?output=csv";
+        
+        const WHATSAPP = "5655899898"; 
+        const PRECIO_COMBO = 45;
+        let menuData = [], carrito = [], productoActual = null, filtro = 'todos';
+
+        // --- 2. CARGA DE DATOS ---
+        document.addEventListener('DOMContentLoaded', () => {
+            Papa.parse(SHEET_URL, {
+                download: true,
+                header: true,
+                skipEmptyLines: true,
+                transformHeader: h => h.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim(),
+                complete: (results) => {
+                    menuData = results.data.map(item => ({
+                        id: Math.random(),
+                        // Busca nombre o producto
+                        nombre: item.nombre || item.producto || "Sin Nombre",
+                        // Busca precio
+                        precio: parseInt(item.precio) || 0,
+                        // Normaliza categoría (quita acentos y espacios)
+                        cat: (item.categoria || "otros").toLowerCase().replace(/\s+/g, ''),
+                        // Ingredientes desde la descripción
+                        ings: (item.descripcion || "").split(',').map(i => i.trim()).filter(i => i.length > 0)
+                    }));
+                    renderizar();
+                },
+                error: (err) => alert("Error cargando menú: " + err)
+            });
+        });
+
+        // --- 3. RENDERIZADO ---
+        function renderizar(busqueda = '') {
+            const cont = document.getElementById('contenedor-menu');
+            cont.innerHTML = '';
+            
+            const filtrados = menuData.filter(p => {
+                const cumpleCat = filtro === 'todos' || p.cat.includes(filtro);
+                const cumpleBus = p.nombre.toLowerCase().includes(busqueda.toLowerCase());
+                return cumpleCat && cumpleBus;
+            });
+
+            if(filtrados.length === 0) { 
+                cont.innerHTML = '<p style="text-align:center; color:#666;">Sin resultados.</p>'; 
+                return; 
+            }
+
+            filtrados.forEach(p => {
+                // Pasamos objeto como string al onclick
+                const pString = JSON.stringify(p).replace(/"/g, '"');
+                cont.innerHTML += `
+                    <div class="producto-card" onclick='abrirDetalle(${pString})'>
+                        <div class="info-prod">
+                            <strong>${p.nombre}</strong>
+                            <span class="precio">$${p.precio}</span>
+                        </div>
+                        <button class="btn-ver">Personalizar</button>
+                    </div>
+                `;
+            });
+        }
+
+        // Filtros
+        function filtrarCategoria(cat, btn) {
+            document.querySelectorAll('.btn-cat').forEach(b => b.classList.remove('activo'));
+            btn.classList.add('activo');
+            filtro = cat;
+            renderizar(document.getElementById('input-buscador').value);
+        }
+        function filtrarPorBusqueda() { renderizar(document.getElementById('input-buscador').value); }
+
+        // --- 4. MODALES ---
+        const modalDetalle = document.getElementById('modal-detalle');
+        
+        function abrirDetalle(obj) {
+            productoActual = obj;
+            document.getElementById('modal-titulo').innerText = obj.nombre;
+            
+            // Descripción / Ingredientes
+            if(obj.ings.length > 0) {
+                document.getElementById('modal-desc-box').innerHTML = "<strong>Incluye:</strong> " + obj.ings.join(", ") + ".";
+                document.getElementById('contenedor-ingredientes').style.display = 'block';
+            } else {
+                document.getElementById('modal-desc-box').innerHTML = "<strong>Incluye:</strong> Preparación de la casa.";
+                document.getElementById('contenedor-ingredientes').style.display = 'none';
+            }
+
+            // Lista de checkboxes para quitar ingredientes
+            const div = document.getElementById('lista-ingredientes');
+            div.innerHTML = '';
+            obj.ings.forEach(i => {
+                div.innerHTML += `<label class="checkbox-item"><input type="checkbox" class="check-ing" value="${i}" checked> ${i}</label>`;
+            });
+
+            // Combo
+            document.getElementById('check-combo').checked = false;
+            // Ocultar combo si es bebida/snack
+            const esBebida = obj.cat.includes('bebida') || obj.cat.includes('snack') || obj.cat.includes('alita');
+            document.getElementById('contenedor-combo').style.display = esBebida ? 'none' : 'block';
+            
+            toggleCombo();
+            actualizarPrecio();
+            modalDetalle.showModal();
+        }
+
+        function cerrarDetalle() { modalDetalle.close(); }
+
+        function toggleCombo() {
+            const check = document.getElementById('check-combo').checked;
+            document.getElementById('opciones-combo').style.display = check ? 'block' : 'none';
+            actualizarPrecio();
+        }
+
+        function actualizarPrecio() {
+            let total = productoActual.precio;
+            if(document.getElementById('check-combo').checked) total += PRECIO_COMBO;
+            document.getElementById('precio-total-btn').innerText = total;
+        }
+
+        function agregarAlCarrito() {
+            const quitados = [];
+            document.querySelectorAll('.check-ing:not(:checked)').forEach(c => quitados.push(c.value));
+            
+            let comboInfo = "";
+            let precioFinal = productoActual.precio;
+            
+            if(document.getElementById('check-combo').checked) {
+                precioFinal += PRECIO_COMBO;
+                const ref = document.getElementById('select-refresco-combo').value;
+                const toppings = [];
+                document.querySelectorAll('.topping-papa:checked').forEach(t => toppings.push(t.value));
+                comboInfo = `Combo: ${ref} + Papas` + (toppings.length ? ` (${toppings.join(',')})` : '');
+            }
+
+            carrito.push({ nombre: productoActual.nombre, precio: precioFinal, sin: quitados, combo: comboInfo });
+            document.getElementById('badge-carrito').innerText = carrito.length;
+            cerrarDetalle();
+        }
+
+        // --- 5. CARRITO Y ENVÍO ---
+        const modalCarrito = document.getElementById('modal-carrito');
+        function abrirCarrito() {
+            const ul = document.getElementById('lista-carrito');
+            ul.innerHTML = carrito.length ? '' : '<li style="text-align:center; color:#999;">Carrito vacío</li>';
+            let total = 0;
+            
+            carrito.forEach((item, i) => {
+                total += item.precio;
+                let extra = "";
+                if(item.sin.length) extra += `<div style="color:#ff5722; font-size:0.8rem;">🚫 Sin: ${item.sin.join(', ')}</div>`;
+                if(item.combo) extra += `<div style="color:#25d366; font-size:0.8rem;">✨ ${item.combo}</div>`;
+                
+                ul.innerHTML += `
+                    <li style="border-bottom:1px solid #333; padding:10px 0; display:flex; justify-content:space-between;">
+                        <div><strong>${item.nombre}</strong><br>${extra}</div>
+                        <div style="text-align:right;">
+                            $${item.precio} <br>
+                            <button onclick="borrar(${i})" style="color:#888; background:none; border:none; cursor:pointer;">Eliminar</button>
+                        </div>
+                    </li>`;
+            });
+            document.getElementById('total-carrito-text').innerText = "$" + total;
+            validar();
+            modalCarrito.showModal();
+        }
+
+        function borrar(i) { carrito.splice(i,1); document.getElementById('badge-carrito').innerText = carrito.length; abrirCarrito(); }
+        function cerrarCarrito() { modalCarrito.close(); }
+
+        function validar() {
+            const nombre = document.getElementById('input-nombre').value.trim();
+            const pago = document.getElementById('select-pago').value;
+            const btn = document.getElementById('btn-finalizar');
+            let valido = carrito.length > 0 && nombre !== "" && pago !== "";
+            btn.disabled = !valido;
+        }
+
+        function enviarWhatsapp() {
+            const n = document.getElementById('input-nombre').value;
+            const p = document.getElementById('select-pago').value;
+            let total = carrito.reduce((s, i) => s + i.precio, 0);
+            
+            let txt = `*¡NUEVO PEDIDO EN LOCAL!* 🍽️\n👤 *Cliente:* ${n}\n💳 *Pago:* ${p}\n----------------------------\n`;
+            
+            carrito.forEach(i => {
+                txt += `▪️ *${i.nombre}* ($${i.precio})\n`;
+                if(i.sin.length) txt += `   🚫 Sin: ${i.sin.join(', ')}\n`;
+                if(i.combo) txt += `   ✨ ${i.combo}\n`;
+            });
+            txt += `----------------------------\n💰 *TOTAL: $${total}*`;
+            
+            window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(txt)}`, '_blank');
+            carrito = [];
+            document.getElementById('badge-carrito').innerText = "0";
+            document.getElementById('input-nombre').value = "";
+            cerrarCarrito();
+        }
+    </script>
+</body>
+</html>
